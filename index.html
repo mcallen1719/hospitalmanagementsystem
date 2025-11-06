@@ -1,0 +1,1491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hospital Management System (HMS) - Single Page App</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200..900&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet"/>
+    <script>
+        // Consolidated Tailwind Configuration
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#2b8cee", // Used across all modules
+                        "background-light": "#f6f7f8",
+                        "background-dark": "#101922",
+                        "soft-blue": "#4A90E2", 
+                        "light-grey": "#E5E7EB",
+                        "dark-charcoal": "#1F2937",
+                        "gentle-green": "#10B981",
+                        "off-white": "#F9FAFB",
+                        "text-light": "#333333",
+                        "text-dark": "#F4F7F9",
+                        "success": "#50E3C2",
+                        "warning": "#F5A623",
+                        "border-light": "#dbe0e6",
+                        "border-dark": "#344155",
+                    },
+                    fontFamily: {
+                        "display": ["Inter", "sans-serif"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.5rem",
+                        "lg": "0.75rem",
+                        "xl": "1rem",
+                        "full": "9999px"
+                    },
+                },
+            },
+        }
+    </script>
+    <style>
+        /* General Styles */
+        body { min-height: max(884px, 100dvh); }
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24 }
+        
+        /* Custom Select Arrow Styling */
+        select.form-input {
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+            background-position: right 0.5rem center;
+            background-repeat: no-repeat;
+            background-size: 1.5em 1.5em;
+            padding-right: 2.5rem;
+        }
+        .dark select.form-input {
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%239ca3af' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+        }
+        /* Hide Scrollbar for chat (optional aesthetic) */
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="font-display bg-background-light dark:bg-background-dark text-dark-charcoal dark:text-white">
+
+    <div id="app-container" class="relative flex min-h-screen w-full flex-col">
+
+        <div id="view-login" class="flex flex-col items-center justify-center min-h-screen p-4 bg-background-light dark:bg-[#101922] transition-opacity duration-300">
+            <div class="w-full max-w-sm bg-white dark:bg-[#1C2433] rounded-xl p-8 shadow-xl">
+                <div class="text-center mb-6">
+                    <h1 id="auth-title" class="text-3xl font-extrabold text-[#111318] dark:text-white">Hospital Login</h1>
+                    <p class="text-sm text-gray-500 dark:text-gray-400 mt-2">Access your patient portal or staff dashboard.</p>
+                </div>
+                <form id="auth-form" class="space-y-4">
+                    <div>
+                        <label class="text-sm font-medium text-[#111318] dark:text-gray-200" for="username">Username (Staff ID)</label>
+                        <input class="form-input w-full mt-1 rounded-lg border border-[#dbdfe6] dark:border-gray-600 bg-white dark:bg-[#2A3447] text-[#111318] dark:text-white h-12 px-4 focus:border-primary focus:ring-1 focus:ring-primary" id="username" type="text" placeholder="e.g. jsmith" required>
+                    </div>
+                    <div>
+                        <label class="text-sm font-medium text-[#111318] dark:text-gray-200" for="password">Password</label>
+                        <input class="form-input w-full mt-1 rounded-lg border border-[#dbdfe6] dark:border-gray-600 bg-white dark:bg-[#2A3447] text-[#111318] dark:text-white h-12 px-4 focus:border-primary focus:ring-1 focus:ring-primary" id="password" type="password" placeholder="Enter your password" required>
+                    </div>
+                    <button class="w-full h-12 rounded-lg bg-primary text-white text-base font-bold transition-colors hover:bg-primary/90" type="submit">Log In</button>
+                    <p id="auth-message" class="text-center text-sm text-red-500 pt-2 hidden"></p>
+                </form>
+                <div class="mt-4 text-center">
+                    <button id="toggle-auth-mode" class="text-sm text-primary hover:underline transition-colors">Don't have an account? Register</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="view-dashboard" class="hidden min-h-screen w-full flex-col bg-background-light dark:bg-background-dark transition-opacity duration-300">
+            <div id="dashboard-header" class="flex items-center bg-white dark:bg-[#1C2433] p-4 pb-3 justify-between sticky top-0 z-10 border-b border-gray-200 dark:border-gray-700">
+                <button id="nav-toggle-sidebar" class="text-[#111318] dark:text-white flex size-12 shrink-0 items-center justify-center lg:hidden">
+                    <span class="material-symbols-outlined">menu</span>
+                </button>
+                <h2 class="text-[#111318] dark:text-white text-lg font-bold leading-tight tracking-[-0.015em] flex-1 text-center lg:text-left">Dashboard</h2>
+                <div class="flex items-center gap-4">
+                    <button id="logout-btn" class="flex h-10 items-center justify-center rounded-lg bg-red-500 px-4 text-sm font-bold text-white transition-colors hover:bg-red-600">
+                        <span class="material-symbols-outlined text-base mr-1">logout</span> Logout
+                    </button>
+                </div>
+            </div>
+
+            <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-64 bg-white dark:bg-[#1C2433] transform -translate-x-full lg:translate-x-0 transition-transform duration-300 border-r border-gray-200 dark:border-gray-700 lg:static lg:h-auto lg:shrink-0 lg:flex lg:flex-col p-4 space-y-4">
+                <div class="flex items-center justify-between lg:justify-start">
+                    <p class="text-xl font-bold text-primary">HMS Staff</p>
+                    <button id="sidebar-close-btn" class="text-[#111318] dark:text-white lg:hidden">
+                        <span class="material-symbols-outlined">close</span>
+                    </button>
+                </div>
+                <nav class="space-y-2 flex-1">
+                    <a data-view="dashboard" class="nav-link flex items-center p-3 rounded-lg text-sm font-medium transition-colors bg-primary text-white">
+                        <span class="material-symbols-outlined mr-3">home</span> Dashboard
+                    </a>
+                    <a data-view="patients" class="nav-link flex items-center p-3 rounded-lg text-sm font-medium transition-colors text-dark-charcoal dark:text-white hover:bg-primary/10">
+                        <span class="material-symbols-outlined mr-3">groups</span> Patients
+                    </a>
+                    <a data-view="doctors" class="nav-link flex items-center p-3 rounded-lg text-sm font-medium transition-colors text-dark-charcoal dark:text-white hover:bg-primary/10">
+                        <span class="material-symbols-outlined mr-3">medical_services</span> Doctors
+                    </a>
+                    <a data-view="appointments" class="nav-link flex items-center p-3 rounded-lg text-sm font-medium transition-colors text-dark-charcoal dark:text-white hover:bg-primary/10">
+                        <span class="material-symbols-outlined mr-3">calendar_month</span> Appointments
+                    </a>
+                    <a data-view="billing" class="nav-link flex items-center p-3 rounded-lg text-sm font-medium transition-colors text-dark-charcoal dark:text-white hover:bg-primary/10">
+                        <span class="material-symbols-outlined mr-3">payments</span> Billing
+                    </a>
+                    <a data-view="messages" class="nav-link flex items-center p-3 rounded-lg text-sm font-medium transition-colors text-dark-charcoal dark:text-white hover:bg-primary/10">
+                        <span class="material-symbols-outlined mr-3">mail</span> Messages
+                    </a>
+                </nav>
+            </aside>
+
+            <div id="content-area" class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+                <div id="inner-view-container" class="space-y-8">
+                    
+                    <div id="content-dashboard" class="inner-view">
+                        <h1 class="text-3xl font-bold mb-6 text-dark-charcoal dark:text-white">Welcome Back, <span id="user-display-name">Staff Member</span>!</h1>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                            <div class="bg-white dark:bg-[#1C2433] rounded-xl shadow-sm p-5 flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-500 dark:text-gray-400">Total Patients</p>
+                                    <p id="dashboard-patients-count" class="text-3xl font-bold mt-1 text-dark-charcoal dark:text-white">0</p>
+                                </div>
+                                <span class="material-symbols-outlined text-4xl text-primary/70">groups</span>
+                            </div>
+                            <div class="bg-white dark:bg-[#1C2433] rounded-xl shadow-sm p-5 flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-500 dark:text-gray-400">Upcoming Apps</p>
+                                    <p id="dashboard-appointments-count" class="text-3xl font-bold mt-1 text-dark-charcoal dark:text-white">0</p>
+                                </div>
+                                <span class="material-symbols-outlined text-4xl text-gentle-green/70">calendar_month</span>
+                            </div>
+                            <div class="bg-white dark:bg-[#1C2433] rounded-xl shadow-sm p-5 flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-500 dark:text-gray-400">Total Doctors</p>
+                                    <p id="dashboard-doctors-count" class="text-3xl font-bold mt-1 text-dark-charcoal dark:text-white">0</p>
+                                </div>
+                                <span class="material-symbols-outlined text-4xl text-soft-blue/70">medical_services</span>
+                            </div>
+                            <div class="bg-white dark:bg-[#1C2433] rounded-xl shadow-sm p-5 flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-500 dark:text-gray-400">Pending Bills</p>
+                                    <p id="dashboard-pending-billing" class="text-3xl font-bold mt-1 text-dark-charcoal dark:text-white">$0.00</p>
+                                </div>
+                                <span class="material-symbols-outlined text-4xl text-warning/70">receipt_long</span>
+                            </div>
+                        </div>
+
+                        <div class="mt-8 bg-white dark:bg-[#1C2433] rounded-xl shadow-sm p-6">
+                            <h3 class="text-xl font-bold mb-4 text-dark-charcoal dark:text-white">Recent Activity</h3>
+                            <div class="overflow-x-auto">
+                                <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                                    <thead class="bg-background-light dark:bg-[#2A3447]">
+                                        <tr>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Type</th>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Details</th>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Date/Time</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="recent-activity-list" class="divide-y divide-gray-200 dark:divide-gray-700">
+                                        <tr><td colspan="3" class="text-center py-4 text-gray-500">No recent activity.</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="content-patients" class="inner-view hidden">
+                        <div class="flex items-center justify-between mb-6">
+                            <h1 class="text-3xl font-bold text-dark-charcoal dark:text-white">Patient Management</h1>
+                            <button id="add-patient-btn" class="flex h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-bold text-white transition-colors hover:bg-primary/90">
+                                <span class="material-symbols-outlined text-base mr-1">person_add</span> Add New Patient
+                            </button>
+                        </div>
+
+                        <div id="patient-form-container" class="bg-white dark:bg-[#1C2433] p-4 rounded-xl shadow-sm mb-6 hidden">
+                            <h2 id="patient-form-title" class="text-xl font-bold mb-4 text-dark-charcoal dark:text-white">Add New Patient</h2>
+                            <form id="patient-form" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <input type="hidden" id="patient-id" name="id">
+                                <input class="form-input" id="patient-first-name" name="firstName" type="text" placeholder="First Name" required>
+                                <input class="form-input" id="patient-last-name" name="lastName" type="text" placeholder="Last Name" required>
+                                <input class="form-input" id="patient-dob" name="dob" type="date" placeholder="Date of Birth" required>
+                                <input class="form-input" id="patient-phone" name="phone" type="tel" placeholder="Phone Number (Optional)">
+                                <select class="form-input" id="patient-gender" name="gender" required>
+                                    <option value="" disabled selected>Select Gender</option>
+                                    <option value="Male">Male</option>
+                                    <option value="Female">Female</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                                <input class="form-input" id="patient-allergy" name="allergy" type="text" placeholder="Known Allergies (Optional)">
+                                <div class="md:col-span-2 flex justify-end gap-3">
+                                    <button type="button" id="cancel-patient-btn" class="h-10 px-4 rounded-lg text-sm font-bold text-dark-charcoal dark:text-white border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700">Cancel</button>
+                                    <button type="submit" class="h-10 px-4 rounded-lg text-sm font-bold text-white bg-primary hover:bg-primary/90">Save Patient</button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div class="bg-white dark:bg-[#1C2433] rounded-xl shadow-sm overflow-hidden">
+                            <div class="p-4 border-b border-gray-200 dark:border-gray-700">
+                                <input id="patient-search-input" type="text" placeholder="Search patients by name or ID..." class="form-input w-full rounded-lg border border-[#dbdfe6] dark:border-gray-600 bg-background-light dark:bg-[#2A3447] h-10 px-4">
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                                    <thead class="bg-background-light dark:bg-[#2A3447]">
+                                        <tr>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">ID</th>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Name</th>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">DOB</th>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Gender</th>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Allergies</th>
+                                            <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="patient-list-body" class="divide-y divide-gray-200 dark:divide-gray-700">
+                                        </tbody>
+                                </table>
+                            </div>
+                            <div id="patient-empty-state" class="text-center py-10 hidden">
+                                <span class="material-symbols-outlined text-5xl text-gray-400 dark:text-gray-500">sentiment_dissatisfied</span>
+                                <p class="mt-2 text-gray-600 dark:text-gray-300">No patients found.</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="content-doctors" class="inner-view hidden">
+                        <div class="flex items-center justify-between mb-6">
+                            <h1 class="text-3xl font-bold text-dark-charcoal dark:text-white">Doctor Management</h1>
+                            <button id="add-doctor-btn" class="flex h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-bold text-white transition-colors hover:bg-primary/90">
+                                <span class="material-symbols-outlined text-base mr-1">person_add</span> Add New Doctor
+                            </button>
+                        </div>
+
+                        <div id="doctor-form-container" class="bg-white dark:bg-[#1C2433] p-4 rounded-xl shadow-sm mb-6 hidden">
+                            <h2 id="doctor-form-title" class="text-xl font-bold mb-4 text-dark-charcoal dark:text-white">Add New Doctor</h2>
+                            <form id="doctor-form" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <input type="hidden" id="doctor-id" name="id">
+                                <input class="form-input" id="doctor-name" name="name" type="text" placeholder="Full Name (e.g., Dr. Jane Doe)" required>
+                                <select class="form-input" id="doctor-specialty" name="specialty" required>
+                                    <option value="" disabled selected>Select Specialty</option>
+                                    <option value="Cardiology">Cardiology</option>
+                                    <option value="Pediatrics">Pediatrics</option>
+                                    <option value="Dermatology">Dermatology</option>
+                                    <option value="Neurology">Neurology</option>
+                                    <option value="Oncology">Oncology</option>
+                                </select>
+                                <input class="form-input" id="doctor-phone" name="phone" type="tel" placeholder="Phone Number (Optional)">
+                                <div class="md:col-span-3 flex justify-end gap-3">
+                                    <button type="button" id="cancel-doctor-btn" class="h-10 px-4 rounded-lg text-sm font-bold text-dark-charcoal dark:text-white border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700">Cancel</button>
+                                    <button type="submit" class="h-10 px-4 rounded-lg text-sm font-bold text-white bg-primary hover:bg-primary/90">Save Doctor</button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div class="bg-white dark:bg-[#1C2433] rounded-xl shadow-sm overflow-hidden">
+                            <div class="p-4 border-b border-gray-200 dark:border-gray-700">
+                                <input id="doctor-search-input" type="text" placeholder="Search doctors by name or specialty..." class="form-input w-full rounded-lg border border-[#dbdfe6] dark:border-gray-600 bg-background-light dark:bg-[#2A3447] h-10 px-4">
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                                    <thead class="bg-background-light dark:bg-[#2A3447]">
+                                        <tr>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Name</th>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Specialty</th>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Phone</th>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Patients</th>
+                                            <th class="px-6 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="doctor-list-body" class="divide-y divide-gray-200 dark:divide-gray-700">
+                                        </tbody>
+                                </table>
+                            </div>
+                            <div id="doctor-empty-state" class="text-center py-10 hidden">
+                                <span class="material-symbols-outlined text-5xl text-gray-400 dark:text-gray-500">sentiment_dissatisfied</span>
+                                <p class="mt-2 text-gray-600 dark:text-gray-300">No doctors found.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="content-appointments" class="inner-view hidden">
+                        <div class="flex items-center justify-between mb-6">
+                            <h1 class="text-3xl font-bold text-dark-charcoal dark:text-white">Appointment Scheduling</h1>
+                        </div>
+                        
+                        <div class="bg-white dark:bg-[#1C2433] p-4 sm:p-6 rounded-xl shadow-sm mb-8">
+                            <h2 class="text-[#111318] dark:text-white tracking-light text-[22px] font-bold leading-tight text-left pb-6">Book a New Appointment</h2>
+                            <form id="appointment-form" class="space-y-4">
+                                <div class="flex flex-col min-w-40 flex-1">
+                                    <label class="text-[#111318] dark:text-gray-200 text-base font-medium leading-normal pb-2" for="patient-name-app">Patient Name</label>
+                                    <input class="form-input flex w-full min-w-0 flex-1 rounded-lg text-[#111318] dark:text-white h-14 p-[15px] text-base" id="patient-name-app" name="patientName" placeholder="Enter patient's full name" list="patient-list-datalist-app" required/>
+                                    <datalist id="patient-list-datalist-app"></datalist>
+                                </div>
+                                <div class="flex flex-col min-w-40 flex-1">
+                                    <label class="text-[#111318] dark:text-gray-200 text-base font-medium leading-normal pb-2" for="select-doctor-app">Select Doctor</label>
+                                    <select class="form-input flex w-full min-w-0 flex-1 rounded-lg text-[#111318] dark:text-white h-14 p-[15px] text-base" id="select-doctor-app" name="doctorName" required>
+                                        <option disabled="" selected="" value="">Select a doctor</option>
+                                        </select>
+                                </div>
+                                <div class="flex flex-col sm:flex-row items-end gap-4">
+                                    <div class="flex flex-col min-w-40 flex-1 w-full">
+                                        <label class="text-[#111318] dark:text-gray-200 text-base font-medium leading-normal pb-2" for="date-app">Date</label>
+                                        <input class="form-input flex w-full min-w-0 flex-1 rounded-lg text-[#111318] dark:text-white h-14 p-[15px] text-base" id="date-app" name="date" type="date" required/>
+                                    </div>
+                                    <div class="flex flex-col min-w-40 flex-1 w-full">
+                                        <label class="text-[#111318] dark:text-gray-200 text-base font-medium leading-normal pb-2" for="time-app">Time</label>
+                                        <input class="form-input flex w-full min-w-0 flex-1 rounded-lg text-[#111318] dark:text-white h-14 p-[15px] text-base" id="time-app" name="time" type="time" required/>
+                                    </div>
+                                </div>
+                                <div class="flex flex-col min-w-40 flex-1">
+                                    <label class="text-[#111318] dark:text-gray-200 text-base font-medium leading-normal pb-2" for="reason-app">Reason for Visit (Optional)</label>
+                                    <textarea class="form-input flex w-full min-w-0 flex-1 rounded-lg text-[#111318] dark:text-white h-28 p-[15px] text-base" id="reason-app" name="reason" placeholder="Briefly describe the reason for your visit..."></textarea>
+                                </div>
+                                <button class="w-full h-14 rounded-lg bg-primary text-white text-base font-bold transition-colors hover:bg-primary/90" type="submit">Book Appointment</button>
+                            </form>
+                        </div>
+                        
+                        <div>
+                            <div class="flex items-center gap-2 pb-4">
+                                <span class="material-symbols-outlined text-[#111318] dark:text-white">calendar_month</span>
+                                <h2 class="text-[#111318] dark:text-white text-xl font-bold leading-tight">Upcoming Appointments</h2>
+                            </div>
+                            <div id="appointment-list-container" class="space-y-4">
+                                </div>
+                        </div>
+                    </div>
+
+                    <div id="content-billing" class="inner-view hidden">
+                        <div class="flex items-center justify-between mb-6">
+                            <h1 class="text-3xl font-bold text-dark-charcoal dark:text-white">Billing & Payments</h1>
+                        </div>
+
+                        <section class="rounded-xl border border-border-light bg-white p-4 shadow-sm dark:border-border-dark dark:bg-background-dark/50 md:p-6 mb-8">
+                            <h2 class="mb-5 text-[22px] font-bold leading-tight tracking-tight">Generate New Invoice</h2>
+                            <form id="invoice-form">
+                                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                                    <label class="flex flex-col sm:col-span-2 lg:col-span-1">
+                                        <p class="pb-2 text-base font-medium leading-normal">Patient Name</p>
+                                        <div class="relative flex w-full flex-1 items-stretch">
+                                            <input class="form-input h-12 flex-1 rounded-lg border border-border-light bg-background-light px-4 text-base" id="patient-name-billing" name="patientName" placeholder="Search for a patient" list="patient-list-datalist-billing" required/>
+                                            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-gray-500 dark:text-gray-400">
+                                                <span class="material-symbols-outlined">search</span>
+                                            </div>
+                                            <datalist id="patient-list-datalist-billing"></datalist>
+                                        </div>
+                                    </label>
+                                    <label class="flex flex-col">
+                                        <p class="pb-2 text-base font-medium leading-normal">Service Type</p>
+                                        <select class="form-select h-12 w-full rounded-lg border border-border-light bg-background-light px-4 text-base" id="service-type" name="service" required>
+                                            <option value="" disabled selected>Select a service</option>
+                                            <option>Consultation</option>
+                                            <option>Lab Test</option>
+                                            <option>Radiology</option>
+                                            <option>Pharmacy</option>
+                                            <option>Surgery</option>
+                                        </select>
+                                    </label>
+                                    <label class="flex flex-col">
+                                        <p class="pb-2 text-base font-medium leading-normal">Amount</p>
+                                        <div class="relative flex items-center">
+                                            <span class="absolute left-3 text-gray-500 dark:text-gray-400">$</span>
+                                            <input class="form-input h-12 w-full rounded-lg border border-border-light bg-background-light pl-7 pr-4 text-base" id="amount-input" name="amount" placeholder="0.00" type="number" step="0.01" min="0.01" required/>
+                                        </div>
+                                    </label>
+                                </div>
+                                <div class="mt-6 flex justify-end">
+                                    <button class="flex h-12 items-center justify-center rounded-lg bg-primary px-6 text-base font-semibold text-white transition-colors hover:bg-primary/90" type="submit">
+                                        Generate Invoice
+                                    </button>
+                                </div>
+                            </form>
+                        </section>
+
+                        <section>
+                            <div class="mb-4 flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
+                                <h2 class="text-xl font-bold leading-tight tracking-tight">Payment History</h2>
+                                <div class="relative w-full sm:w-64">
+                                    <input class="form-input h-11 w-full rounded-lg border border-border-light bg-white pl-10 pr-4 text-base" id="transaction-search" placeholder="Search transactions..."/>
+                                    <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-gray-500 dark:text-gray-400">
+                                        <span class="material-symbols-outlined text-xl">search</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="overflow-hidden rounded-xl border border-border-light bg-white shadow-sm dark:border-border-dark dark:bg-background-dark/50">
+                                <div class="overflow-x-auto">
+                                    <table class="min-w-full divide-y divide-border-light text-left text-sm dark:divide-border-dark">
+                                        <thead class="bg-background-light dark:bg-background-dark">
+                                            <tr>
+                                                <th class="px-6 py-3 font-semibold text-gray-600 dark:text-gray-300" scope="col">Invoice ID</th>
+                                                <th class="px-6 py-3 font-semibold text-gray-600 dark:text-gray-300" scope="col">Patient</th>
+                                                <th class="px-6 py-3 font-semibold text-gray-600 dark:text-gray-300" scope="col">Date</th>
+                                                <th class="px-6 py-3 font-semibold text-gray-600 dark:text-gray-300" scope="col">Service</th>
+                                                <th class="px-6 py-3 font-semibold text-gray-600 dark:text-gray-300" scope="col">Amount</th>
+                                                <th class="px-6 py-3 text-center font-semibold text-gray-600 dark:text-gray-300" scope="col">Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="billing-table-body" class="divide-y divide-border-light dark:divide-border-dark">
+                                            </tbody>
+                                    </table>
+                                </div>
+                                <div id="billing-empty-state" class="hidden py-12 text-center">
+                                    <div class="flex flex-col items-center justify-center gap-2 text-gray-500 dark:text-gray-400">
+                                        <span class="material-symbols-outlined text-4xl">receipt_long</span>
+                                        <p class="font-medium">No transactions found.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+
+                    <div id="content-messages" class="inner-view hidden h-[calc(100vh-80px)] md:h-[calc(100vh-16px)] lg:h-[calc(100vh-16px)]">
+                        <div class="flex h-full w-full overflow-hidden border border-light-grey dark:border-white/10 rounded-xl shadow-lg">
+                            <aside id="conversation-list-panel" class="w-full flex-col border-r border-light-grey dark:border-white/10 md:w-2/5 lg:w-1/3 xl:w-1/4 md:flex h-full bg-white dark:bg-[#1C2433] flex">
+                                <header class="flex h-16 shrink-0 items-center justify-between border-b border-light-grey dark:border-white/10 px-4">
+                                    <h2 class="text-xl font-bold">Messages</h2>
+                                </header>
+                                <div class="p-4 border-b border-light-grey dark:border-white/10 shrink-0">
+                                    <div class="relative">
+                                        <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">search</span>
+                                        <input id="contact-search" class="w-full rounded-lg border border-light-grey dark:border-white/20 bg-background-light dark:bg-white/5 py-2 pl-10 pr-4 focus:border-primary focus:ring-primary" placeholder="Search conversations..." type="text"/>
+                                    </div>
+                                </div>
+                                <div id="contact-list" class="flex-1 overflow-y-auto hide-scrollbar">
+                                    </div>
+                            </aside>
+                            <main id="chat-main-panel" class="flex-1 flex flex-col bg-off-white dark:bg-background-dark/80 h-full">
+                                <header id="chat-header" class="flex h-16 shrink-0 items-center justify-between border-b border-light-grey dark:border-white/10 bg-white dark:bg-[#1C2433] px-4 sm:px-6">
+                                    <div id="chat-header-info" class="flex items-center gap-4">
+                                        <button id="show-list-button" class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-dark-charcoal dark:text-white hover:bg-background-light dark:hover:bg-white/10 md:hidden">
+                                            <span class="material-symbols-outlined">arrow_back</span>
+                                        </button>
+                                        <div id="chat-profile-image" class="bg-center bg-no-repeat aspect-square bg-cover rounded-full h-10 w-10"></div>
+                                        <div>
+                                            <h3 id="chat-contact-name" class="font-bold text-lg text-dark-charcoal dark:text-white">Select a Contact</h3>
+                                            <div class="flex items-center gap-1.5">
+                                                <div id="contact-status" class="h-2 w-2 rounded-full bg-gray-400"></div>
+                                                <p class="text-sm text-gray-500 dark:text-gray-400">Offline</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <button class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-dark-charcoal dark:text-white hover:bg-background-light dark:hover:bg-white/10">
+                                            <span class="material-symbols-outlined">call</span>
+                                        </button>
+                                    </div>
+                                </header>
+                                <div id="messages-container" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 hide-scrollbar">
+                                    <div id="no-chat-selected" class="flex h-full items-center justify-center text-gray-500 dark:text-gray-400 text-center">
+                                        <p>Start a new conversation by selecting a contact from the list.</p>
+                                    </div>
+                                </div>
+                                <footer id="chat-footer" class="shrink-0 bg-white dark:bg-[#1C2433] p-4 sm:p-6 border-t border-light-grey dark:border-white/10 hidden">
+                                    <div class="flex items-center justify-center gap-1.5 text-xs text-gray-400 mb-2">
+                                        <span class="material-symbols-outlined text-sm">lock</span>
+                                        <p>End-to-end encrypted conversation</p>
+                                    </div>
+                                    <form id="message-form" class="flex items-center gap-2 sm:gap-4">
+                                        <input id="message-input" class="w-full rounded-full border border-light-grey dark:border-white/20 bg-background-light dark:bg-white/5 py-2.5 px-5 focus:border-primary focus:ring-primary" placeholder="Type your message..." type="text" required/>
+                                        <button type="submit" class="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-primary text-white hover:bg-primary/90">
+                                            <span class="material-symbols-outlined">send</span>
+                                        </button>
+                                    </form>
+                                </footer>
+                            </main>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+    </div>
+
+    <script>
+        // ======================================================================================================
+        // CONSOLIDATED JAVASCRIPT LOGIC
+        // ======================================================================================================
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- CONSTANTS ---
+            const LOGGED_IN_KEY = 'hms_logged_in_user';
+            const ACCOUNTS_KEY = 'hms_accounts';
+            const PATIENTS_KEY = 'hms_patients';
+            const DOCTORS_KEY = 'hms_doctors';
+            const APPOINTMENTS_KEY = 'hms_appointments';
+            const INVOICES_KEY = 'hms_invoices';
+            const MESSAGES_KEY = 'hms_messages';
+
+            let currentView = 'login';
+            let loggedInUser = null;
+            let currentPatientId = null; // for patient/doctor forms
+            let currentDoctorId = null;
+            let currentContactId = null; // for messaging view
+            
+            // --- VIEW ELEMENTS ---
+            const viewLogin = document.getElementById('view-login');
+            const viewDashboard = document.getElementById('view-dashboard');
+            const innerViewContainer = document.getElementById('inner-view-container');
+            const navLinks = document.querySelectorAll('.nav-link');
+            const sidebar = document.getElementById('sidebar');
+            const sidebarCloseBtn = document.getElementById('sidebar-close-btn');
+            const navToggleSidebar = document.getElementById('nav-toggle-sidebar');
+            const logoutBtn = document.getElementById('logout-btn');
+
+            // --- DATA INITIALIZATION & UTILS ---
+
+            const initializeData = () => {
+                // Initialize Accounts (Staff Account for login)
+                if (!localStorage.getItem(ACCOUNTS_KEY)) {
+                    localStorage.setItem(ACCOUNTS_KEY, JSON.stringify([{ username: 'staff', password: 'password', name: 'Dr. John Smith' }]));
+                }
+                
+                // Initialize Patients
+                if (!localStorage.getItem(PATIENTS_KEY)) {
+                    const initialPatients = [
+                        { id: 1001, firstName: 'Aiden', lastName: 'Scott', dob: '1985-04-12', phone: '555-1234', gender: 'Male', allergy: 'Penicillin' },
+                        { id: 1002, firstName: 'Eleanor', lastName: 'Pena', dob: '1992-11-20', phone: '555-5678', gender: 'Female', allergy: 'N/A' },
+                        { id: 1003, firstName: 'Cody', lastName: 'Fisher', dob: '2010-06-01', phone: '555-9012', gender: 'Male', allergy: 'Peanuts' },
+                    ];
+                    localStorage.setItem(PATIENTS_KEY, JSON.stringify(initialPatients));
+                }
+                
+                // Initialize Doctors (with the logged-in user)
+                if (!localStorage.getItem(DOCTORS_KEY)) {
+                    const initialDoctors = [
+                        { id: 1, name: 'Dr. John Smith', specialty: 'General Practice', phone: '555-0000' },
+                        { id: 2, name: 'Dr. Emily Carter', specialty: 'Cardiology', phone: '555-1111' },
+                        { id: 3, name: 'Dr. Johnathan Miller', specialty: 'Pediatrics', phone: '555-2222' },
+                        { id: 4, name: 'Dr. Susan Reid', specialty: 'Neurology', phone: '555-3333' },
+                    ];
+                    localStorage.setItem(DOCTORS_KEY, JSON.stringify(initialDoctors));
+                }
+
+                // Initialize Appointments
+                if (!localStorage.getItem(APPOINTMENTS_KEY)) {
+                    const initialAppointments = [
+                        { id: Date.now() + 10, patientName: "Aiden Scott", doctorId: "Dr. Emily Carter", specialty: "Cardiology", date: '2025-11-05', time: '10:30', reason: 'Routine check-up', status: 'Scheduled' },
+                        { id: Date.now() + 20, patientName: "Cody Fisher", doctorId: "Dr. Johnathan Miller", specialty: "Pediatrics", date: '2025-11-06', time: '14:00', reason: 'Follow-up for broken arm', status: 'Scheduled' },
+                    ];
+                    localStorage.setItem(APPOINTMENTS_KEY, JSON.stringify(initialAppointments));
+                }
+                
+                // Initialize Invoices
+                if (!localStorage.getItem(INVOICES_KEY)) {
+                    const initialInvoices = [
+                        { id: 123, patientName: "Aiden Scott", date: '2023-10-26', service: 'Cardiology Checkup', amount: 250.00, status: 'Paid' },
+                        { id: 124, patientName: "Eleanor Pena", date: '2025-11-04', service: 'X-Ray', amount: 120.50, status: 'Pending' },
+                        { id: 125, patientName: "Cody Fisher", date: '2023-08-01', service: 'Annual Physical', amount: 300.00, status: 'Paid' },
+                    ];
+                    localStorage.setItem(INVOICES_KEY, JSON.stringify(initialInvoices));
+                }
+
+                // Initialize Messages
+                if (!localStorage.getItem(MESSAGES_KEY)) {
+                    const initialMessages = [
+                        { from: 'Dr. Emily Carter', to: 'Dr. John Smith', text: "Okay, I'll check the results and get back to you shortly.", timestamp: Date.now() - 60000 * 2, isRead: false },
+                        { from: 'Dr. John Smith', to: 'Dr. Emily Carter', text: "Can you review the lab results for patient 1001?", timestamp: Date.now() - 60000 * 10, isRead: true },
+                        { from: 'Aiden Scott', to: 'Dr. John Smith', text: "Just checking on my next appointment time.", timestamp: Date.now() - 60000 * 60 * 2, isRead: true },
+                    ];
+                    localStorage.setItem(MESSAGES_KEY, JSON.stringify(initialMessages));
+                }
+            };
+            
+            const getPatients = () => JSON.parse(localStorage.getItem(PATIENTS_KEY)) || [];
+            const getDoctors = () => JSON.parse(localStorage.getItem(DOCTORS_KEY)) || [];
+            const getAppointments = () => JSON.parse(localStorage.getItem(APPOINTMENTS_KEY)) || [];
+            const getInvoices = () => JSON.parse(localStorage.getItem(INVOICES_KEY)) || [];
+            const getMessages = () => JSON.parse(localStorage.getItem(MESSAGES_KEY)) || [];
+            const savePatients = (data) => localStorage.setItem(PATIENTS_KEY, JSON.stringify(data));
+            const saveDoctors = (data) => localStorage.setItem(DOCTORS_KEY, JSON.stringify(data));
+            const saveAppointments = (data) => localStorage.setItem(APPOINTMENTS_KEY, JSON.stringify(data));
+            const saveInvoices = (data) => localStorage.setItem(INVOICES_KEY, JSON.stringify(data));
+            const saveMessages = (data) => localStorage.setItem(MESSAGES_KEY, JSON.stringify(data));
+            
+            const formatDate = (dateString, format = 'Mon, Oct 28') => {
+                const date = new Date(dateString);
+                return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+            };
+            const formatTime = (timeString) => {
+                const [hour, minute] = timeString.split(':');
+                const date = new Date();
+                date.setHours(parseInt(hour), parseInt(minute));
+                return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+            };
+
+            // --- NAVIGATION & AUTHENTICATION ---
+
+            const navigateTo = (view, data = null) => {
+                const allViews = document.querySelectorAll('.inner-view');
+                allViews.forEach(v => v.classList.add('hidden'));
+
+                navLinks.forEach(link => {
+                    if (link.dataset.view === view) {
+                        link.classList.add('bg-primary', 'text-white');
+                        link.classList.remove('text-dark-charcoal', 'dark:text-white', 'hover:bg-primary/10');
+                    } else {
+                        link.classList.remove('bg-primary', 'text-white');
+                        link.classList.add('text-dark-charcoal', 'dark:text-white', 'hover:bg-primary/10');
+                    }
+                });
+                
+                // Hide sidebar on mobile after navigation
+                sidebar.classList.add('-translate-x-full');
+
+                const viewElement = document.getElementById(`content-${view}`);
+                if (viewElement) {
+                    viewElement.classList.remove('hidden');
+                    currentView = view;
+                    // Trigger the correct render function for the view
+                    if (view === 'dashboard') renderDashboard();
+                    if (view === 'patients') { renderPatients(); patientFormContainer.classList.add('hidden'); }
+                    if (view === 'doctors') { renderDoctors(); doctorFormContainer.classList.add('hidden'); }
+                    if (view === 'appointments') { renderAppointments(); setupAppointmentForms(); }
+                    if (view === 'billing') { renderInvoices(); setupBillingForms(); }
+                    if (view === 'messages') { 
+                        // Specific logic for message view visibility
+                        const chatPanel = document.getElementById('chat-main-panel');
+                        const listPanel = document.getElementById('conversation-list-panel');
+                        if (window.innerWidth < 768) {
+                            listPanel.classList.remove('hidden');
+                            chatPanel.style.display = 'none';
+                        } else {
+                            listPanel.classList.remove('hidden');
+                            chatPanel.style.display = 'flex';
+                        }
+                        renderContactList(); 
+                        const firstContact = getAllContacts().find(c => c.id !== loggedInUser);
+                        if (firstContact) setCurrentChat(firstContact.id);
+                    }
+                }
+            };
+            
+            const checkAuth = () => {
+                loggedInUser = localStorage.getItem(LOGGED_IN_KEY);
+                if (loggedInUser) {
+                    viewLogin.classList.add('hidden');
+                    viewDashboard.classList.remove('hidden');
+                    document.getElementById('user-display-name').textContent = loggedInUser;
+                    navigateTo('dashboard');
+                } else {
+                    viewLogin.classList.remove('hidden');
+                    viewDashboard.classList.add('hidden');
+                }
+            };
+            
+            const handleLogout = () => {
+                localStorage.removeItem(LOGGED_IN_KEY);
+                loggedInUser = null;
+                checkAuth();
+            };
+
+            // --- 1. LOGIN LOGIC ---
+            
+            const authForm = document.getElementById('auth-form');
+            const authTitle = document.getElementById('auth-title');
+            const toggleAuthModeBtn = document.getElementById('toggle-auth-mode');
+            const authMessage = document.getElementById('auth-message');
+            let isRegisterMode = false;
+
+            const handleAuthForm = (e) => {
+                e.preventDefault();
+                const username = document.getElementById('username').value.trim();
+                const password = document.getElementById('password').value.trim();
+                let accounts = JSON.parse(localStorage.getItem(ACCOUNTS_KEY));
+
+                authMessage.textContent = '';
+                authMessage.classList.add('hidden');
+
+                if (isRegisterMode) {
+                    // Registration
+                    if (accounts.some(acc => acc.username === username)) {
+                        authMessage.textContent = 'Username already exists.';
+                        authMessage.classList.remove('hidden');
+                    } else {
+                        const newName = prompt("Enter your Full Name (e.g., Dr. Jane Doe):");
+                        if (newName) {
+                            accounts.push({ username, password, name: newName });
+                            localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
+                            alert('Registration successful! Please log in.');
+                            toggleAuthMode();
+                        }
+                    }
+                } else {
+                    // Login
+                    const user = accounts.find(acc => acc.username === username && acc.password === password);
+                    if (user) {
+                        localStorage.setItem(LOGGED_IN_KEY, user.name);
+                        checkAuth();
+                    } else {
+                        authMessage.textContent = 'Invalid username or password.';
+                        authMessage.classList.remove('hidden');
+                    }
+                }
+            };
+
+            const toggleAuthMode = () => {
+                isRegisterMode = !isRegisterMode;
+                authTitle.textContent = isRegisterMode ? 'Staff Registration' : 'Hospital Login';
+                toggleAuthModeBtn.textContent = isRegisterMode ? 'Already have an account? Log In' : "Don't have an account? Register";
+                authForm.querySelector('button[type="submit"]').textContent = isRegisterMode ? 'Register' : 'Log In';
+                authMessage.classList.add('hidden');
+            };
+
+            authForm.addEventListener('submit', handleAuthForm);
+            toggleAuthModeBtn.addEventListener('click', toggleAuthMode);
+            logoutBtn.addEventListener('click', handleLogout);
+
+            // --- 2. DASHBOARD LOGIC ---
+            
+            const renderDashboard = () => {
+                const patients = getPatients();
+                const doctors = getDoctors();
+                const appointments = getAppointments();
+                const invoices = getInvoices();
+                const recentActivityList = document.getElementById('recent-activity-list');
+
+                // Card Counts
+                document.getElementById('dashboard-patients-count').textContent = patients.length;
+                document.getElementById('dashboard-doctors-count').textContent = doctors.length;
+                
+                const upcomingAppsCount = appointments.filter(app => new Date(`${app.date}T${app.time}`) >= new Date()).length;
+                document.getElementById('dashboard-appointments-count').textContent = upcomingAppsCount;
+
+                const pendingBillingAmount = invoices.filter(inv => inv.status === 'Pending').reduce((sum, inv) => sum + inv.amount, 0);
+                document.getElementById('dashboard-pending-billing').textContent = `$${pendingBillingAmount.toFixed(2)}`;
+
+                // Recent Activity (Simple: last 3 Patients and last 3 Appointments)
+                const patientActivity = patients.slice(-3).map(p => ({
+                    type: 'New Patient',
+                    details: `${p.firstName} ${p.lastName}`,
+                    date: 'N/A', // Simple placeholder
+                }));
+                const appointmentActivity = appointments.slice(-3).map(a => ({
+                    type: 'Appointment',
+                    details: `${a.patientName} with ${a.doctorId}`,
+                    date: `${formatDate(a.date)} at ${formatTime(a.time)}`,
+                }));
+
+                const recentActivity = [...patientActivity, ...appointmentActivity].slice(-6).reverse(); // Show up to 6 most recent, last in is first out
+                
+                recentActivityList.innerHTML = recentActivity.map(item => `
+                    <tr class="hover:bg-gray-50 dark:hover:bg-[#2A3447]/50">
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium ${item.type === 'New Patient' ? 'text-primary' : 'text-gentle-green'}">${item.type}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-dark-charcoal dark:text-white">${item.details}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">${item.date}</td>
+                    </tr>
+                `).join('');
+
+                if (recentActivity.length === 0) {
+                    recentActivityList.innerHTML = '<tr><td colspan="3" class="text-center py-4 text-gray-500">No recent activity.</td></tr>';
+                }
+            };
+            
+            // --- 3. PATIENTS LOGIC ---
+            
+            const patientForm = document.getElementById('patient-form');
+            const patientFormContainer = document.getElementById('patient-form-container');
+            const patientListBody = document.getElementById('patient-list-body');
+            const addPatientBtn = document.getElementById('add-patient-btn');
+            const cancelPatientBtn = document.getElementById('cancel-patient-btn');
+            const patientSearchInput = document.getElementById('patient-search-input');
+            const patientEmptyState = document.getElementById('patient-empty-state');
+
+            const renderPatients = (searchTerm = '') => {
+                let patients = getPatients();
+                const lowerSearchTerm = searchTerm.toLowerCase();
+
+                patients = patients.filter(p => 
+                    String(p.id).includes(lowerSearchTerm) || 
+                    p.firstName.toLowerCase().includes(lowerSearchTerm) || 
+                    p.lastName.toLowerCase().includes(lowerSearchTerm)
+                ).sort((a, b) => a.id - b.id);
+
+                patientListBody.innerHTML = '';
+                
+                if (patients.length === 0) {
+                    patientEmptyState.classList.remove('hidden');
+                    return;
+                } else {
+                    patientEmptyState.classList.add('hidden');
+                }
+
+                patients.forEach(patient => {
+                    const row = document.createElement('tr');
+                    row.className = 'hover:bg-gray-50 dark:hover:bg-[#2A3447]/50';
+                    row.innerHTML = `
+                        <td class="px-6 py-4 whitespace-nowrap font-medium text-dark-charcoal dark:text-white">${patient.id}</td>
+                        <td class="px-6 py-4 whitespace-nowrap">${patient.firstName} ${patient.lastName}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-gray-500 dark:text-gray-400">${patient.dob}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-gray-500 dark:text-gray-400">${patient.gender}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-gray-500 dark:text-gray-400">${patient.allergy || 'N/A'}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-center text-sm font-medium">
+                            <button data-id="${patient.id}" class="edit-patient-btn text-primary hover:text-primary/70 mr-3">Edit</button>
+                            <button data-id="${patient.id}" class="delete-patient-btn text-red-500 hover:text-red-700">Delete</button>
+                        </td>
+                    `;
+                    patientListBody.appendChild(row);
+                });
+                
+                patientListBody.querySelectorAll('.edit-patient-btn').forEach(btn => btn.addEventListener('click', handleEditPatient));
+                patientListBody.querySelectorAll('.delete-patient-btn').forEach(btn => btn.addEventListener('click', handleDeletePatient));
+            };
+
+            const handlePatientFormSubmit = (e) => {
+                e.preventDefault();
+                let patients = getPatients();
+                const formData = new FormData(patientForm);
+                const isEdit = !!formData.get('id');
+
+                if (isEdit) {
+                    patients = patients.map(p => p.id == formData.get('id') ? {
+                        id: parseInt(formData.get('id')),
+                        firstName: formData.get('firstName'),
+                        lastName: formData.get('lastName'),
+                        dob: formData.get('dob'),
+                        phone: formData.get('phone'),
+                        gender: formData.get('gender'),
+                        allergy: formData.get('allergy'),
+                    } : p);
+                    alert('Patient record updated!');
+                } else {
+                    const newId = patients.length > 0 ? Math.max(...patients.map(p => p.id)) + 1 : 1001;
+                    patients.push({
+                        id: newId,
+                        firstName: formData.get('firstName'),
+                        lastName: formData.get('lastName'),
+                        dob: formData.get('dob'),
+                        phone: formData.get('phone'),
+                        gender: formData.get('gender'),
+                        allergy: formData.get('allergy'),
+                    });
+                    alert('New patient registered!');
+                }
+
+                savePatients(patients);
+                patientForm.reset();
+                patientFormContainer.classList.add('hidden');
+                renderPatients(patientSearchInput.value);
+            };
+
+            const handleEditPatient = (e) => {
+                const id = parseInt(e.target.dataset.id);
+                const patient = getPatients().find(p => p.id === id);
+                currentPatientId = id;
+                document.getElementById('patient-form-title').textContent = 'Edit Patient Record';
+                document.getElementById('patient-id').value = patient.id;
+                document.getElementById('patient-first-name').value = patient.firstName;
+                document.getElementById('patient-last-name').value = patient.lastName;
+                document.getElementById('patient-dob').value = patient.dob;
+                document.getElementById('patient-phone').value = patient.phone;
+                document.getElementById('patient-gender').value = patient.gender;
+                document.getElementById('patient-allergy').value = patient.allergy;
+                patientFormContainer.classList.remove('hidden');
+            };
+
+            const handleDeletePatient = (e) => {
+                if (!confirm('Are you sure you want to delete this patient record?')) return;
+                const id = parseInt(e.target.dataset.id);
+                const patients = getPatients().filter(p => p.id !== id);
+                savePatients(patients);
+                renderPatients(patientSearchInput.value);
+            };
+
+            addPatientBtn.addEventListener('click', () => {
+                patientForm.reset();
+                document.getElementById('patient-form-title').textContent = 'Add New Patient';
+                document.getElementById('patient-id').value = '';
+                patientFormContainer.classList.remove('hidden');
+            });
+            cancelPatientBtn.addEventListener('click', () => patientFormContainer.classList.add('hidden'));
+            patientForm.addEventListener('submit', handlePatientFormSubmit);
+            patientSearchInput.addEventListener('input', (e) => renderPatients(e.target.value));
+
+            // --- 4. DOCTORS LOGIC ---
+
+            const doctorForm = document.getElementById('doctor-form');
+            const doctorFormContainer = document.getElementById('doctor-form-container');
+            const doctorListBody = document.getElementById('doctor-list-body');
+            const addDoctorBtn = document.getElementById('add-doctor-btn');
+            const cancelDoctorBtn = document.getElementById('cancel-doctor-btn');
+            const doctorSearchInput = document.getElementById('doctor-search-input');
+            const doctorEmptyState = document.getElementById('doctor-empty-state');
+            
+            const renderDoctors = (searchTerm = '') => {
+                let doctors = getDoctors();
+                const lowerSearchTerm = searchTerm.toLowerCase();
+
+                doctors = doctors.filter(d => 
+                    d.name.toLowerCase().includes(lowerSearchTerm) || 
+                    d.specialty.toLowerCase().includes(lowerSearchTerm)
+                ).sort((a, b) => a.id - b.id);
+
+                doctorListBody.innerHTML = '';
+                
+                if (doctors.length === 0) {
+                    doctorEmptyState.classList.remove('hidden');
+                    return;
+                } else {
+                    doctorEmptyState.classList.add('hidden');
+                }
+
+                doctors.forEach(doctor => {
+                    const row = document.createElement('tr');
+                    row.className = 'hover:bg-gray-50 dark:hover:bg-[#2A3447]/50';
+                    row.innerHTML = `
+                        <td class="px-6 py-4 whitespace-nowrap font-medium text-dark-charcoal dark:text-white">${doctor.name}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-primary">${doctor.specialty}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-gray-500 dark:text-gray-400">${doctor.phone || 'N/A'}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-gray-500 dark:text-gray-400">${getAppointments().filter(a => a.doctorId === doctor.name).length}</td>
+                        <td class="px-6 py-4 whitespace-nowrap text-center text-sm font-medium">
+                            <button data-id="${doctor.id}" class="edit-doctor-btn text-primary hover:text-primary/70 mr-3">Edit</button>
+                            <button data-id="${doctor.id}" class="delete-doctor-btn text-red-500 hover:text-red-700">Delete</button>
+                        </td>
+                    `;
+                    doctorListBody.appendChild(row);
+                });
+                
+                doctorListBody.querySelectorAll('.edit-doctor-btn').forEach(btn => btn.addEventListener('click', handleEditDoctor));
+                doctorListBody.querySelectorAll('.delete-doctor-btn').forEach(btn => btn.addEventListener('click', handleDeleteDoctor));
+            };
+
+            const handleDoctorFormSubmit = (e) => {
+                e.preventDefault();
+                let doctors = getDoctors();
+                const formData = new FormData(doctorForm);
+                const isEdit = !!formData.get('id');
+
+                if (isEdit) {
+                    doctors = doctors.map(d => d.id == formData.get('id') ? {
+                        id: parseInt(formData.get('id')),
+                        name: formData.get('name'),
+                        specialty: formData.get('specialty'),
+                        phone: formData.get('phone'),
+                    } : d);
+                    alert('Doctor record updated!');
+                } else {
+                    const newId = doctors.length > 0 ? Math.max(...doctors.map(d => d.id)) + 1 : 1;
+                    doctors.push({
+                        id: newId,
+                        name: formData.get('name'),
+                        specialty: formData.get('specialty'),
+                        phone: formData.get('phone'),
+                    });
+                    alert('New doctor registered!');
+                }
+
+                saveDoctors(doctors);
+                doctorForm.reset();
+                doctorFormContainer.classList.add('hidden');
+                renderDoctors(doctorSearchInput.value);
+            };
+            
+            const handleEditDoctor = (e) => {
+                const id = parseInt(e.target.dataset.id);
+                const doctor = getDoctors().find(d => d.id === id);
+                currentDoctorId = id;
+                document.getElementById('doctor-form-title').textContent = 'Edit Doctor Record';
+                document.getElementById('doctor-id').value = doctor.id;
+                document.getElementById('doctor-name').value = doctor.name;
+                document.getElementById('doctor-specialty').value = doctor.specialty;
+                document.getElementById('doctor-phone').value = doctor.phone;
+                doctorFormContainer.classList.remove('hidden');
+            };
+
+            const handleDeleteDoctor = (e) => {
+                if (!confirm('Are you sure you want to delete this doctor record?')) return;
+                const id = parseInt(e.target.dataset.id);
+                const doctors = getDoctors().filter(d => d.id !== id);
+                saveDoctors(doctors);
+                renderDoctors(doctorSearchInput.value);
+            };
+
+            addDoctorBtn.addEventListener('click', () => {
+                doctorForm.reset();
+                document.getElementById('doctor-form-title').textContent = 'Add New Doctor';
+                document.getElementById('doctor-id').value = '';
+                doctorFormContainer.classList.remove('hidden');
+            });
+            cancelDoctorBtn.addEventListener('click', () => doctorFormContainer.classList.add('hidden'));
+            doctorForm.addEventListener('submit', handleDoctorFormSubmit);
+            doctorSearchInput.addEventListener('input', (e) => renderDoctors(e.target.value));
+
+            // --- 5. APPOINTMENTS LOGIC ---
+            
+            const appointmentForm = document.getElementById('appointment-form');
+            const doctorSelectApp = document.getElementById('select-doctor-app');
+            const patientDatalistApp = document.getElementById('patient-list-datalist-app');
+            const appointmentListContainer = document.getElementById('appointment-list-container');
+            const dateInputApp = document.getElementById('date-app');
+
+            const setupAppointmentForms = () => {
+                // Populate Doctor Dropdown
+                const doctors = getDoctors();
+                doctorSelectApp.innerHTML = '<option disabled selected value="">Select a doctor</option>';
+                doctors.forEach(doctor => {
+                    const option = document.createElement('option');
+                    option.value = doctor.name;
+                    option.textContent = `${doctor.name}, ${doctor.specialty}`;
+                    option.dataset.specialty = doctor.specialty;
+                    doctorSelectApp.appendChild(option);
+                });
+                
+                // Populate Patient Datalist
+                const patients = getPatients();
+                patientDatalistApp.innerHTML = '';
+                patients.forEach(patient => {
+                    const option = document.createElement('option');
+                    option.value = `${patient.firstName} ${patient.lastName}`;
+                    patientDatalistApp.appendChild(option);
+                });
+                
+                // Set default date to today's date
+                dateInputApp.value = new Date().toISOString().split('T')[0];
+            };
+
+            const renderAppointments = () => {
+                const appointments = getAppointments();
+                appointments.sort((a, b) => new Date(`${a.date}T${a.time}`) - new Date(`${b.date}T${b.time}`));
+                
+                appointmentListContainer.innerHTML = '';
+
+                const upcomingAppointments = appointments.filter(app => new Date(`${app.date}T${app.time}`) >= new Date());
+
+                if (upcomingAppointments.length === 0) {
+                    appointmentListContainer.innerHTML = `
+                        <div class="bg-white dark:bg-[#1C2433] rounded-xl shadow-sm text-center py-12 px-6">
+                            <span class="material-symbols-outlined text-5xl text-gray-400 dark:text-gray-500">event_busy</span>
+                            <p class="mt-4 text-lg font-medium text-gray-700 dark:text-gray-300">No Upcoming Appointments</p>
+                            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Book a new appointment to see it here.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                upcomingAppointments.forEach(app => {
+                    const appDate = formatDate(app.date);
+                    const appTime = formatTime(app.time);
+                    
+                    const borderColor = app.specialty.includes('Cardiology') ? 'border-red-500' : 
+                                      app.specialty.includes('Pediatrics') ? 'border-teal-500' : 
+                                      app.specialty.includes('Neurology') ? 'border-yellow-500' : 'border-primary';
+
+                    const card = document.createElement('div');
+                    card.className = 'bg-white dark:bg-[#1C2433] rounded-xl shadow-sm overflow-hidden';
+                    card.innerHTML = `
+                        <div class="p-4 border-l-4 ${borderColor}">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <p class="text-base font-bold text-[#111318] dark:text-white">${app.doctorId}</p>
+                                    <p class="text-sm text-gray-500 dark:text-gray-400">${app.specialty}</p>
+                                    <p class="text-xs mt-1 text-gray-600 dark:text-gray-300">Patient: ${app.patientName}</p>
+                                </div>
+                                <div class="relative group">
+                                    <button class="p-2 text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 delete-appointment-btn" data-id="${app.id}">
+                                        <span class="material-symbols-outlined text-red-500">cancel</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="mt-4 flex flex-col sm:flex-row sm:items-center gap-4 text-sm text-gray-600 dark:text-gray-300">
+                                <div class="flex items-center gap-2">
+                                    <span class="material-symbols-outlined text-base">calendar_today</span>
+                                    <span>${appDate}</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <span class="material-symbols-outlined text-base">schedule</span>
+                                    <span>${appTime}</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    appointmentListContainer.appendChild(card);
+                });
+                
+                appointmentListContainer.querySelectorAll('.delete-appointment-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => handleDeleteAppointment(parseInt(e.currentTarget.dataset.id)));
+                });
+            };
+
+            const handleDeleteAppointment = (id) => {
+                if (confirm("Are you sure you want to cancel this appointment?")) {
+                    let appointments = getAppointments();
+                    appointments = appointments.filter(app => app.id !== id);
+                    saveAppointments(appointments);
+                    renderAppointments(); 
+                }
+            };
+            
+            appointmentForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                
+                const formData = new FormData(appointmentForm);
+                const doctorOption = doctorSelectApp.options[doctorSelectApp.selectedIndex];
+                
+                const newAppointment = {
+                    id: Date.now(),
+                    patientName: formData.get('patientName').trim(),
+                    doctorId: formData.get('doctorName'),
+                    specialty: doctorOption.dataset.specialty,
+                    date: formData.get('date'),
+                    time: formData.get('time'),
+                    reason: formData.get('reason').trim() || 'N/A',
+                    status: 'Scheduled',
+                };
+                
+                // Basic validation check
+                const patientNames = getPatients().map(p => `${p.firstName} ${p.lastName}`);
+                if (!patientNames.includes(newAppointment.patientName)) {
+                    alert(`Error: Patient "${newAppointment.patientName}" is not registered.`);
+                    return;
+                }
+
+                let appointments = getAppointments();
+                appointments.push(newAppointment);
+                saveAppointments(appointments);
+
+                alert('Appointment successfully booked!');
+                appointmentForm.reset();
+                renderAppointments();
+                dateInputApp.value = new Date().toISOString().split('T')[0]; // Reset date to today
+            });
+
+            // --- 6. BILLING LOGIC ---
+
+            const invoiceForm = document.getElementById('invoice-form');
+            const patientDatalistBilling = document.getElementById('patient-list-datalist-billing');
+            const billingTableBody = document.getElementById('billing-table-body');
+            const transactionSearch = document.getElementById('transaction-search');
+            const billingEmptyState = document.getElementById('billing-empty-state');
+            
+            const formatInvoiceId = (id) => `#INV-${String(id).padStart(5, '0')}`;
+            const formatDateShort = (dateString) => new Date(dateString).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+            const setupBillingForms = () => {
+                const patients = getPatients();
+                patientDatalistBilling.innerHTML = '';
+                patients.forEach(patient => {
+                    const option = document.createElement('option');
+                    option.value = `${patient.firstName} ${patient.lastName}`;
+                    patientDatalistBilling.appendChild(option);
+                });
+            };
+
+            const renderInvoices = (searchTerm = '') => {
+                const allInvoices = getInvoices();
+                const lowerCaseSearchTerm = searchTerm.toLowerCase();
+
+                const filteredInvoices = allInvoices.filter(invoice => 
+                    invoice.patientName.toLowerCase().includes(lowerCaseSearchTerm) || 
+                    invoice.service.toLowerCase().includes(lowerCaseSearchTerm) ||
+                    formatInvoiceId(invoice.id).toLowerCase().includes(lowerCaseSearchTerm)
+                ).sort((a, b) => b.id - a.id);
+
+                billingTableBody.innerHTML = '';
+                
+                if (filteredInvoices.length === 0) {
+                    billingTableBody.classList.add('hidden');
+                    billingEmptyState.classList.remove('hidden');
+                    return;
+                } else {
+                    billingTableBody.classList.remove('hidden');
+                    billingEmptyState.classList.add('hidden');
+                }
+
+                filteredInvoices.forEach(invoice => {
+                    let statusClass = '';
+                    let statusText = invoice.status;
+                    
+                    if (invoice.status === 'Paid') {
+                        statusClass = 'bg-success/20 text-green-800 dark:bg-success/30 dark:text-success';
+                    } else if (invoice.status === 'Pending') {
+                        statusClass = 'bg-warning/20 text-orange-800 dark:bg-warning/30 dark:text-warning';
+                    }
+
+                    const tableRow = document.createElement('tr');
+                    tableRow.className = 'hover:bg-gray-50 dark:hover:bg-[#2A3447]/50';
+                    tableRow.innerHTML = `
+                        <td class="whitespace-nowrap px-6 py-4 font-medium text-dark-charcoal dark:text-white">${formatInvoiceId(invoice.id)}</td>
+                        <td class="whitespace-nowrap px-6 py-4 text-gray-600 dark:text-gray-300">${invoice.patientName}</td>
+                        <td class="whitespace-nowrap px-6 py-4 text-gray-600 dark:text-gray-300">${formatDateShort(invoice.date)}</td>
+                        <td class="whitespace-nowrap px-6 py-4 text-gray-600 dark:text-gray-300">${invoice.service}</td>
+                        <td class="whitespace-nowrap px-6 py-4 text-gray-600 dark:text-gray-300">$${invoice.amount.toFixed(2)}</td>
+                        <td class="whitespace-nowrap px-6 py-4 text-center">
+                            <span class="inline-flex items-center rounded-full ${statusClass} px-3 py-1 text-xs font-semibold">${statusText}</span>
+                        </td>
+                    `;
+                    billingTableBody.appendChild(tableRow);
+                });
+            };
+
+            invoiceForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                
+                const formData = new FormData(invoiceForm);
+                const patientName = formData.get('patientName').trim();
+
+                const patientNames = getPatients().map(p => `${p.firstName} ${p.lastName}`);
+                if (!patientNames.includes(patientName)) {
+                    alert(`Error: Patient "${patientName}" is not registered.`);
+                    return;
+                }
+                
+                let invoices = getInvoices();
+                const lastId = invoices.length > 0 ? invoices.sort((a,b) => b.id - a.id)[0].id : 100;
+                
+                const newInvoice = {
+                    id: lastId + 1,
+                    patientName: patientName,
+                    date: new Date().toISOString().split('T')[0],
+                    service: formData.get('service'),
+                    amount: parseFloat(formData.get('amount')),
+                    status: 'Pending',
+                };
+                
+                invoices.unshift(newInvoice);
+                saveInvoices(invoices);
+
+                alert(`Invoice ${formatInvoiceId(newInvoice.id)} generated successfully!`);
+                invoiceForm.reset();
+                renderInvoices(transactionSearch.value); 
+            });
+
+            transactionSearch.addEventListener('input', (e) => {
+                renderInvoices(e.target.value);
+            });
+
+            // --- 7. MESSAGING LOGIC ---
+            
+            const contactList = document.getElementById('contact-list');
+            const messagesContainer = document.getElementById('messages-container');
+            const messageForm = document.getElementById('message-form');
+            const messageInput = document.getElementById('message-input');
+            const chatContactName = document.getElementById('chat-contact-name');
+            const chatProfileImage = document.getElementById('chat-profile-image');
+            const contactStatus = document.getElementById('contact-status');
+            const noChatSelected = document.getElementById('no-chat-selected');
+            const conversationListPanel = document.getElementById('conversation-list-panel');
+            const chatMainPanel = document.getElementById('chat-main-panel');
+            const showListButton = document.getElementById('show-list-button');
+            const chatFooter = document.getElementById('chat-footer');
+            const contactSearch = document.getElementById('contact-search');
+            
+            const getAllContacts = () => {
+                const doctors = getDoctors().map(d => ({ id: d.name, name: d.name, type: 'Doctor', isOnline: d.specialty === 'Cardiology' }));
+                const patients = getPatients().map(p => ({ id: `${p.firstName} ${p.lastName}`, name: `${p.firstName} ${p.lastName}`, type: 'Patient', isOnline: p.id % 2 === 0 }));
+                return [...doctors, ...patients].filter(contact => contact.id !== loggedInUser);
+            };
+            
+            const timeAgo = (timestamp) => {
+                const now = Date.now();
+                const diff = now - timestamp;
+                if (diff < 86400000) return new Date(timestamp).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+                if (diff < 604800000) return 'Yesterday'; // Simplified
+                return new Date(timestamp).toLocaleDateString();
+            };
+
+            const renderContactList = (searchTerm = '') => {
+                const allContacts = getAllContacts();
+                const allMessages = getMessages();
+                const lowerCaseSearchTerm = searchTerm.toLowerCase();
+
+                const contactsData = allContacts.map(contact => {
+                    const thread = allMessages.filter(m => m.from === contact.id || m.to === contact.id);
+                    thread.sort((a, b) => b.timestamp - a.timestamp);
+                    
+                    const latestMessage = thread[0];
+                    const unreadCount = thread.filter(m => m.from === contact.id && m.to === loggedInUser && !m.isRead).length;
+
+                    return { ...contact, latestMessage, unreadCount };
+                }).filter(data => 
+                    data.name.toLowerCase().includes(lowerCaseSearchTerm) || 
+                    (data.latestMessage && data.latestMessage.text.toLowerCase().includes(lowerCaseSearchTerm))
+                ).sort((a, b) => (b.latestMessage ? b.latestMessage.timestamp : 0) - (a.latestMessage ? a.latestMessage.timestamp : 0));
+
+                contactList.innerHTML = '';
+
+                contactsData.forEach(contact => {
+                    const isActive = contact.id === currentContactId;
+                    const latestText = contact.latestMessage ? (contact.latestMessage.text.length > 30 ? contact.latestMessage.text.substring(0, 27) + '...' : contact.latestMessage.text) : 'No messages yet';
+                    const latestTime = contact.latestMessage ? timeAgo(contact.latestMessage.timestamp) : '';
+                    const unreadBadge = contact.unreadCount > 0 ? `<div class="flex size-5 items-center justify-center rounded-full bg-primary text-white text-xs font-bold">${contact.unreadCount}</div>` : '';
+                    const latestTextClass = contact.unreadCount > 0 ? 'text-primary font-medium' : 'text-gray-500 dark:text-gray-400 font-normal';
+                    const onlineClass = contact.isOnline ? 'bg-gentle-green' : 'bg-gray-400';
+                    
+                    const contactItem = document.createElement('div');
+                    contactItem.className = `contact-item flex gap-4 px-4 py-3 justify-between cursor-pointer transition-colors ${isActive ? 'bg-primary/20' : 'bg-white dark:bg-background-dark hover:bg-background-light dark:hover:bg-white/5'}`;
+                    contactItem.dataset.id = contact.id;
+
+                    contactItem.innerHTML = `
+                        <div class="flex items-start gap-4">
+                            <div class="relative shrink-0">
+                                <div class="bg-center bg-no-repeat aspect-square bg-cover rounded-full h-10 w-10 ${isActive ? 'border-2 border-primary' : ''}" style='background-image: url("https://picsum.photos/seed/${contact.id.split(' ')[0]}/56");'></div>
+                                <span class="absolute bottom-0 right-0 block h-2.5 w-2.5 rounded-full border border-white dark:border-[#1C2433] ${onlineClass}"></span>
+                            </div>
+                            <div class="flex flex-1 flex-col justify-center min-w-0">
+                                <p class="text-dark-charcoal dark:text-white text-base font-medium leading-normal truncate">${contact.name}</p>
+                                <p class="${latestTextClass} text-sm leading-normal truncate">${latestText}</p>
+                            </div>
+                        </div>
+                        <div class="shrink-0 flex flex-col items-end gap-1.5">
+                            <p class="${isActive ? 'text-primary' : 'text-gray-500 dark:text-gray-400'} text-xs font-medium leading-normal">${latestTime}</p>
+                            ${unreadBadge}
+                        </div>
+                    `;
+                    
+                    contactItem.addEventListener('click', () => {
+                        setCurrentChat(contact.id);
+                        if (window.innerWidth < 768) {
+                            conversationListPanel.classList.add('hidden');
+                            chatMainPanel.style.display = 'flex';
+                        }
+                    });
+                    contactList.appendChild(contactItem);
+                });
+            };
+
+            const renderChatMessages = (contactId) => {
+                const allMessages = getMessages();
+                messagesContainer.innerHTML = '';
+                
+                const contact = getAllContacts().find(c => c.id === contactId);
+                if (!contact) {
+                    noChatSelected.classList.remove('hidden');
+                    chatFooter.classList.add('hidden');
+                    return;
+                }
+
+                noChatSelected.classList.add('hidden');
+                chatFooter.classList.remove('hidden');
+                
+                const thread = allMessages.filter(m => (m.from === contactId && m.to === loggedInUser) || (m.from === loggedInUser && m.to === contactId));
+                thread.sort((a, b) => a.timestamp - b.timestamp);
+
+                let lastDate = null;
+                
+                thread.forEach(message => {
+                    const messageDate = new Date(message.timestamp).toDateString();
+                    if (messageDate !== lastDate) {
+                        const dateDiv = document.createElement('div');
+                        dateDiv.className = 'flex justify-center';
+                        dateDiv.innerHTML = `<span class="rounded-full bg-light-grey dark:bg-white/10 px-3 py-1 text-sm text-gray-500 dark:text-gray-400">${messageDate === new Date().toDateString() ? 'Today' : messageDate}</span>`;
+                        messagesContainer.appendChild(dateDiv);
+                        lastDate = messageDate;
+                    }
+
+                    const isOutgoing = message.from === loggedInUser;
+                    const messageBubble = document.createElement('div');
+                    messageBubble.className = `flex items-end gap-2 max-w-lg ${isOutgoing ? 'ml-auto justify-end' : ''}`;
+                    
+                    const profileImgUrl = `https://picsum.photos/seed/${message.from.split(' ')[0]}/32`;
+                    
+                    messageBubble.innerHTML = `
+                        ${!isOutgoing ? `
+                            <div class="bg-center bg-no-repeat aspect-square bg-cover rounded-full h-8 w-8 shrink-0 self-start" style='background-image: url("${profileImgUrl}");'></div>
+                        ` : ''}
+                        <div class="flex flex-col gap-1 ${isOutgoing ? 'items-end' : ''}">
+                            <div class="${isOutgoing ? 'bg-primary rounded-xl rounded-br-sm' : 'bg-white dark:bg-[#1C2433] rounded-xl rounded-bl-sm'} p-3 shadow-sm">
+                                <p class="${isOutgoing ? 'text-white' : 'text-dark-charcoal dark:text-white'}">${message.text}</p>
+                            </div>
+                            <div class="flex items-center gap-1">
+                                <span class="text-xs text-gray-500 dark:text-gray-400">${timeAgo(message.timestamp)}</span>
+                                ${isOutgoing ? `<span class="material-symbols-outlined text-primary text-base">${message.isRead ? 'done_all' : 'done'}</span>` : ''}
+                            </div>
+                        </div>
+                    `;
+                    messagesContainer.appendChild(messageBubble);
+                });
+                
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            };
+
+            const setCurrentChat = (contactId) => {
+                currentContactId = contactId;
+                const contact = getAllContacts().find(c => c.id === contactId);
+
+                if (contact) {
+                    chatContactName.textContent = contact.name;
+                    chatProfileImage.style.backgroundImage = `url("https://picsum.photos/seed/${contact.id.split(' ')[0]}/48")`;
+                    contactStatus.className = `h-2 w-2 rounded-full ${contact.isOnline ? 'bg-gentle-green' : 'bg-gray-400'}`;
+                    contactStatus.nextElementSibling.textContent = contact.isOnline ? 'Online' : 'Offline';
+
+                    renderChatMessages(contactId);
+                    
+                    let messages = getMessages();
+                    messages = messages.map(m => {
+                        if (m.from === contactId && m.to === loggedInUser) {
+                            m.isRead = true;
+                        }
+                        return m;
+                    });
+                    saveMessages(messages);
+                    renderContactList(contactSearch.value);
+                }
+            };
+
+            messageForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                
+                if (!currentContactId || !messageInput.value.trim()) return;
+
+                const newMessage = {
+                    from: loggedInUser,
+                    to: currentContactId,
+                    text: messageInput.value.trim(),
+                    timestamp: Date.now(),
+                    isRead: false,
+                };
+
+                let messages = getMessages();
+                messages.push(newMessage);
+                saveMessages(messages);
+
+                messageInput.value = '';
+                
+                renderChatMessages(currentContactId);
+                renderContactList(contactSearch.value);
+            });
+            
+            contactSearch.addEventListener('input', (e) => {
+                renderContactList(e.target.value);
+            });
+            
+            showListButton.addEventListener('click', () => {
+                if (window.innerWidth < 768) {
+                    conversationListPanel.classList.remove('hidden');
+                    chatMainPanel.style.display = 'none';
+                }
+            });
+
+
+            // --- GLOBAL NAVIGATION HANDLERS ---
+            
+            navLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    navigateTo(e.currentTarget.dataset.view);
+                });
+            });
+
+            navToggleSidebar.addEventListener('click', () => {
+                sidebar.classList.remove('-translate-x-full');
+            });
+
+            sidebarCloseBtn.addEventListener('click', () => {
+                sidebar.classList.add('-translate-x-full');
+            });
+            
+            // --- INITIAL SETUP ---
+            initializeData();
+            checkAuth();
+            
+            // Re-render chat list when resizing from mobile to desktop
+            window.addEventListener('resize', () => {
+                if (currentView === 'messages') {
+                    const chatPanel = document.getElementById('chat-main-panel');
+                    const listPanel = document.getElementById('conversation-list-panel');
+                    if (window.innerWidth >= 768) {
+                        listPanel.classList.remove('hidden');
+                        chatPanel.style.display = 'flex';
+                    } else if (chatMainPanel.style.display !== 'none') {
+                        listPanel.classList.add('hidden');
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
